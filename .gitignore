@@ -1,0 +1,20 @@
+# Ambiente e gerados pelo build
+.venv/
+build/
+__pycache__/
+*.pyc
+*.spec
+
+# Executáveis e instaladores (gerados pelos .bat; não vão para o git)
+*.exe
+instalador/app/
+instalador/saida/
+
+# Dados pessoais deste PC (histórico, backups, logs, perfil do analisador)
+data/
+
+# Cópias manuais antigas (o git substitui isso)
+versoes_anteriores/
+
+# Bibliotecas de terceiros: baixadas à parte (veja lib/LibreHardwareMonitor/LEIA-ME.md)
+lib/LibreHardwareMonitor/*.dll

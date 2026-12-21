@@ -1,0 +1,60 @@
+{
+  "data": "2026-11-20 08:54:39",
+  "observacao_s": 45,
+  "aquecimento_s": 20,
+  "meta_ram_mb": 150,
+  "nucleos_logicos": 16,
+  "A_dashboard_aberto": {
+    "cpu_nucleo_media_pct": 1.224,
+    "cpu_nucleo_pico_pct": 4.7,
+    "cpu_nucleo_mediana_pct": 1.24,
+    "cpu_nucleo_p95_pct": 4.7,
+    "cpu_sistema_media_pct": 4.6,
+    "ram_media_mb": 91.3,
+    "ram_pico_mb": 92.2,
+    "disco_lido_kb": 0.0,
+    "disco_gravado_kb": 0.0,
+    "threads": 11,
+    "cpu_total_media_pct": 0.0765
+  },
+  "B_minimizado": {
+    "cpu_nucleo_media_pct": 0.211,
+    "cpu_nucleo_pico_pct": 3.1,
+    "cpu_nucleo_mediana_pct": 0.0,
+    "cpu_nucleo_p95_pct": 1.6,
+    "cpu_sistema_media_pct": 3.1,
+    "ram_media_mb": 92.2,
+    "ram_pico_mb": 92.2,
+    "disco_lido_kb": 0.0,
+    "disco_gravado_kb": 0.0,
+    "threads": 11,
+    "cpu_total_media_pct": 0.0132
+  },
+  "C_direto_outra_aba": {
+    "cpu_nucleo_media_pct": 0.349,
+    "cpu_nucleo_pico_pct": 6.2,
+    "cpu_nucleo_mediana_pct": 0.32,
+    "cpu_nucleo_p95_pct": 1.6,
+    "cpu_sistema_media_pct": 2.2,
+    "ram_media_mb": 61.5,
+    "ram_pico_mb": 61.5,
+    "disco_lido_kb": 0.0,
+    "disco_gravado_kb": 0.0,
+    "threads": 9,
+    "cpu_total_media_pct": 0.0218
+  },
+  "D_dashboard_depois_outra_aba": {
+    "cpu_nucleo_media_pct": 0.593,
+    "cpu_nucleo_pico_pct": 4.7,
+    "cpu_nucleo_mediana_pct": 0.62,
+    "cpu_nucleo_p95_pct": 3.1,
+    "cpu_sistema_media_pct": 1.7,
+    "ram_media_mb": 92.8,
+    "ram_pico_mb": 92.8,
+    "disco_lido_kb": 0.0,
+    "disco_gravado_kb": 0.0,
+    "threads": 11,
+    "cpu_total_media_pct": 0.0371
+  },
+  "admin": false
+}

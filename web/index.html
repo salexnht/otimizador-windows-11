@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otimizador Windows 11</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/painel.css">
+<link rel="stylesheet" href="css/paginas.css">
+</head>
+<body>
+<div class="fundo" aria-hidden="true"><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grade"></i></div>
+
+<div id="faixa-simulacao" class="faixa-sim" hidden>
+  <span class="ico" data-ico="alerta"></span>
+  <b>Modo simulação</b> — nada será alterado no sistema; as ações apenas são registradas.
+</div>
+
+<div class="casca">
+  <nav class="lateral" id="lateral">
+    <div class="marca">
+      <div class="logo"><span data-ico="foguete"></span></div>
+      <div><b>Otimizador</b><small>Windows 11</small></div>
+    </div>
+    <div class="nav" id="nav"></div>
+    <div class="lateral-pe">
+      <div class="admin-chip" id="admin-chip"></div>
+      <small class="versao" id="versao"></small>
+    </div>
+  </nav>
+
+  <main class="principal">
+    <header class="cab" id="cab">
+      <div class="cab-txt">
+        <h1 id="titulo"></h1>
+        <p id="subtitulo"></p>
+      </div>
+      <div class="cab-acoes" id="acoes"></div>
+    </header>
+    <div class="abas-grupo" id="abas-grupo" hidden></div>
+    <section class="conteudo" id="conteudo"></section>
+    <footer class="rodape" id="rodape"></footer>
+  </main>
+</div>
+
+<div id="camada-modal"></div>
+<div id="toasts"></div>
+
+<script>
+  /* erros da tela ficam guardados (o Python lê em testes/diagnóstico) */
+  window.__erros = [];
+  addEventListener("error", (e) => __erros.push(`${e.message} @${(e.filename || "").split("/").pop()}:${e.lineno}`));
+  addEventListener("unhandledrejection", (e) => __erros.push("promessa: " + (e.reason && (e.reason.message || e.reason))));
+</script>
+<script src="js/icones.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/foguete.js"></script>
+<script src="js/app.js"></script>
+<script src="js/lote.js"></script>
+<script src="js/analise.js"></script>
+<script src="js/paginas/painel.js"></script>
+<script src="js/paginas/ajustes.js"></script>
+<script src="js/paginas/limpeza.js"></script>
+<script src="js/paginas/programas.js"></script>
+<script src="js/paginas/reparos.js"></script>
+<script src="js/paginas/historico.js"></script>
+<script src="js/paginas/recomendacoes.js"></script>
+<script src="js/paginas/hardware.js"></script>
+<script src="js/paginas/em_breve.js"></script>
+</body>
+</html>

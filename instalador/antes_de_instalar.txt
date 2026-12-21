@@ -1,0 +1,20 @@
+﻿OTIMIZADOR WINDOWS 11
+
+O que ele faz
+- Mostra o estado do PC (processador, placa de vídeo, memória, discos e rede).
+- Aplica ajustes de desempenho e privacidade do Windows. Tudo pode ser desfeito pela aba Histórico.
+- Limpa arquivos temporários e caches.
+- Mede o FPS dos seus jogos (com o PresentMon da Intel, baixado só se você pedir).
+- O botão "Otimizar agora" faz tudo de uma vez: fecha os programas que você escolher, limpa, otimiza e
+  compara o antes e o depois.
+
+Antes de usar
+- O Otimizador precisa rodar como administrador: o Windows vai pedir permissão ao abrir.
+- Antes de cada alteração ele cria um ponto de restauração do Windows.
+- A limpeza não tem desfazer (são só temporários e caches que o Windows recria).
+- A aba "Agressiva" tem ajustes com efeitos colaterais: leia os avisos antes de ligar.
+
+Seus dados (histórico, configurações e capturas) ficam em:
+%LOCALAPPDATA%\Otimizador Windows 11
+
+Use por sua conta e risco. O aplicativo não envia nenhum dado seu para a internet.
