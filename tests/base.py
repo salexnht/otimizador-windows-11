@@ -151,6 +151,8 @@ class TravaSistema:
         self._trocar(_rotina, "_matar", lambda *a: trava._bloquear("fechar programa à força"))
         from core import limpeza as _limpeza
         self._trocar(_limpeza, "_esvaziar_lixeira", lambda *a: trava._bloquear("esvaziar a Lixeira"))
+        from core import atualizacao as _atualizacao
+        self._trocar(_atualizacao, "instalar", lambda *a: trava._bloquear("abrir o instalador da atualização"))
 
         # Apaga a pasta temporária também no fim do processo (algo pode recriá-la
         # depois de remover(), ex.: um log gravado ao fechar a janela).

@@ -48,8 +48,15 @@ Name: "{autodesktop}\{#Nome}"; Filename: "{app}\Otimizador.exe"; Tasks: atalho_a
 
 [Run]
 Filename: "{app}\Otimizador.exe"; Description: "Abrir o Otimizador agora"; Flags: nowait postinstall skipifsilent shellexec
+; Botão "Atualizar" do app: o instalador roda em silêncio com /ATUALIZAR e abre o Otimizador de novo no fim.
+Filename: "{app}\Otimizador.exe"; Flags: nowait shellexec; Check: AtualizacaoPeloApp
 
 [Code]
+function AtualizacaoPeloApp: Boolean;
+begin
+  Result := WizardSilent and (Pos('/ATUALIZAR', UpperCase(GetCmdTail)) > 0);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Pasta: String;

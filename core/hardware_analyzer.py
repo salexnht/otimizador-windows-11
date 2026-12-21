@@ -182,14 +182,81 @@ def modo_pdv() -> bool:
     return bool(doc and (doc.get("protecoes") or {}).get("modo_pdv_ativo"))
 
 
+# ------------------------------------------------------------------ tipo do PC marcado pelo usuário
+TIPOS_MANUAIS = {"desktop": "Computador de mesa (desktop)", "notebook": "Notebook", "mini_pc": "Mini PC",
+                 "all_in_one": "All-in-one (tudo em um)", "workstation": "Workstation"}
+
+
+def _arquivo_config() -> str | None:
+    p = None if _estado["desativado"] else pasta()
+    return os.path.join(p, "config", "uso_trabalho.json") if p else None
+
+
+def _ler_config() -> dict:
+    if _estado["desativado"]:
+        return dict(_estado.get("config_teste") or {})
+    arq = _arquivo_config()
+    try:
+        with open(arq, encoding="utf-8") as f:
+            cfg = json.load(f)
+        return cfg if isinstance(cfg, dict) else {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def ler_manual() -> dict:
+    """O que o usuário marcou: tipo (None = detectar sozinho) e caixa (True/False, None = detectar sozinho)."""
+    cfg = _ler_config()
+    tipo = cfg.get("tipo_aparelho")
+    caixa = cfg.get("maquina_de_caixa")
+    return {"tipo": tipo if tipo in TIPOS_MANUAIS else None,
+            "caixa": caixa if isinstance(caixa, bool) else None}
+
+
+def definir_manual(tipo: str | None, caixa: bool | None) -> bool:
+    """Grava a escolha no config do analisador (só esses dois campos; o resto fica como está) e analisa o
+    PC de novo para a escolha valer. Nada no Windows muda: é só o arquivo de configuração do analisador."""
+    tipo = tipo if tipo in TIPOS_MANUAIS else None
+    caixa = caixa if isinstance(caixa, bool) else None
+    if _estado["desativado"]:
+        _estado["config_teste"] = {**(_estado.get("config_teste") or {}), "tipo_aparelho": tipo,
+                                   "maquina_de_caixa": caixa}
+        return True
+    arq = _arquivo_config()
+    if not arq:
+        return False
+    cfg = _ler_config()
+    cfg["tipo_aparelho"] = tipo
+    cfg["maquina_de_caixa"] = caixa
+    try:
+        os.makedirs(os.path.dirname(arq), exist_ok=True)
+        tmp = arq + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, arq)
+    except OSError as e:
+        logger.info("Hardware Analyzer", f"não foi possível gravar o tipo do PC: {e}")
+        return False
+    logger.info("Hardware Analyzer", f"tipo do PC marcado: tipo={tipo or 'automático'}, "
+                                     f"caixa={'automático' if caixa is None else ('sim' if caixa else 'não')}")
+    atualizar_em_segundo_plano(forcar=True)
+    return True
+
+
 def resumo() -> dict:
     """Para a interface: o que o analisador concluiu sobre este PC."""
     doc = carregar()
+    manual = ler_manual()
     if not doc:
-        return {"disponivel": False, "encontrado": pasta() is not None, **_ao_vivo()}
+        return {"disponivel": False, "encontrado": pasta() is not None, "manual": manual, **_ao_vivo()}
     disp, des, perf = doc.get("dispositivo") or {}, doc.get("desempenho") or {}, doc.get("perfil") or {}
     prot = doc.get("protecoes") or {}
+    det = disp.get("detectado") or {}
+    sit_pdv = ((doc.get("uso") or {}).get("pdv") or {}).get("situacao")
     return {"disponivel": True, "encontrado": True, **_ao_vivo(), "gerado_em": doc.get("gerado_em"),
+            "manual": manual, "tipo": disp.get("tipo"), "tipo_manual": bool(disp.get("manual")),
+            "aparelho_detectado": det.get("rotulo"),
+            "caixa_manual": sit_pdv in ("declarado", "descartado_pelo_usuario"),
             "aparelho": disp.get("rotulo"), "confianca": disp.get("confianca_rotulo"),
             "classe": des.get("classe_rotulo"), "perfil": perf.get("nome"), "modo_pdv": modo_pdv(),
             "hardware_mudou": doc.get("hardware_mudou"),
@@ -344,5 +411,5 @@ def definir_para_teste(doc: dict | None) -> None:
     """Testes: usa este documento (ou nenhum) e nunca procura/roda o analisador real."""
     with _lock:
         _estado.update(doc=doc, mtime=None, arquivo=None, desativado=True, rodando=False, motivo=None,
-                       inicio=None, resultado=None)
+                       inicio=None, resultado=None, config_teste={})
     _terminou.set()

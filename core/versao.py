@@ -1,3 +1,3 @@
 """Versão do Otimizador (usada na janela e no nome do instalador)."""
 
-VERSAO = "2.1"
+VERSAO = "2.2"

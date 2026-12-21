@@ -270,3 +270,59 @@ class TestQuandoAnalisar(TesteBase):
             self.assertFalse(ha.aguardar_analise(timeout=0.1))
         finally:
             ha.definir_para_teste(None)
+
+
+class TestTipoMarcadoPeloUsuario(TesteBase):
+    """Tela "Tipo deste PC": grava só tipo_aparelho e maquina_de_caixa no config do analisador."""
+
+    def _pasta(self, cfg=None):
+        from core import contexto
+        pasta = tempfile.mkdtemp(dir=contexto.pasta_dados())
+        open(os.path.join(pasta, "analisar.py"), "w").close()
+        if cfg is not None:
+            os.makedirs(os.path.join(pasta, "config"))
+            with open(os.path.join(pasta, "config", "uso_trabalho.json"), "w", encoding="utf-8") as f:
+                json.dump(cfg, f)
+        return pasta
+
+    def _gravar(self, pasta, tipo, caixa):
+        ha._estado.update(doc=None, mtime=None, arquivo=None, desativado=False)
+        try:
+            with mock.patch.object(ha, "_candidatas", lambda: [pasta]), \
+                    mock.patch.object(ha, "atualizar_em_segundo_plano") as reanalisa:
+                ok = ha.definir_manual(tipo, caixa)
+                lido = ha.ler_manual()
+        finally:
+            ha.definir_para_teste(None)
+        with open(os.path.join(pasta, "config", "uso_trabalho.json"), encoding="utf-8") as f:
+            return ok, lido, json.load(f), reanalisa
+
+    def test_marca_nao_e_caixa_e_mantem_o_resto_do_config(self):
+        pasta = self._pasta({"programas_protegidos": ["meucaixa.exe"], "maquina_de_caixa": None})
+        ok, lido, cfg, reanalisa = self._gravar(pasta, "desktop", False)
+        self.assertTrue(ok)
+        self.assertEqual(lido, {"tipo": "desktop", "caixa": False})
+        self.assertEqual(cfg["programas_protegidos"], ["meucaixa.exe"])
+        self.assertIs(cfg["maquina_de_caixa"], False)
+        reanalisa.assert_called_once_with(forcar=True)
+
+    def test_automatico_volta_a_null(self):
+        ok, lido, cfg, _ = self._gravar(self._pasta({"tipo_aparelho": "notebook", "maquina_de_caixa": True}), None, None)
+        self.assertEqual(lido, {"tipo": None, "caixa": None})
+        self.assertIsNone(cfg["tipo_aparelho"])
+        self.assertIsNone(cfg["maquina_de_caixa"])
+
+    def test_tipo_invalido_vira_automatico(self):
+        _ok, lido, cfg, _ = self._gravar(self._pasta(), "maquina_virtual", "talvez")
+        self.assertEqual(lido, {"tipo": None, "caixa": None})
+
+    def test_ponte_converte_sim_nao(self):
+        from webui.ponte import Api
+        ha.definir_para_teste(doc(pdv=False))
+        r = Api(admin=True, diagnostico=False).analise_tipo_salvar("notebook", "nao")
+        self.assertTrue(r["ok"])
+        self.assertEqual(ha.ler_manual(), {"tipo": "notebook", "caixa": False})
+        e = ha.resumo()
+        self.assertEqual(e["manual"], {"tipo": "notebook", "caixa": False})
+        self.assertFalse(e["modo_pdv"])
+        self.assertNadaBloqueado()

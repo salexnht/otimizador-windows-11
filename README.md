@@ -64,6 +64,15 @@ Dois cliques em **`gerar_instalador.bat`**: roda os testes, gera o exe e cria
   Quem for instalar clica em **Mais informações → Executar assim mesmo**. Para acabar com o aviso é preciso um
   certificado de assinatura de código (pago).
 
+### Atualizar pelo GitHub
+
+Botão **Procurar atualização** na barra lateral (abaixo da versão). Só consulta quando clicado: lê a release
+mais nova de https://github.com/salexnht/otimizador-windows-11/releases e compara com `core\versao.py`. Se houver
+versão nova, baixa o instalador da release para a pasta temporária, confere tamanho, cabeçalho e o SHA-256 que o
+GitHub publica, e abre o instalador em silêncio (`/SILENT /ATUALIZAR`): ele fecha o app, atualiza por cima e abre
+de novo. Cópia portátil: só abre a página da release. Modo simulação: não baixa nem instala.
+Para publicar: aumente `core\versao.py`, gere o instalador e crie a release `vX.Y` com o `Instalar…exe` anexado.
+
 ## As abas
 
 | Aba | Para que serve |
@@ -141,6 +150,10 @@ foi copiada de outro computador. O analisador só lê o PC.
   plano; a barra lateral mostra "Analisando o PC…" / "PC analisado". Se você clicar em "Otimizar agora" no meio, a
   janela volta e a otimização só começa quando a análise termina.
 - **Analisar de novo** (trocou uma peça): Hardware → Visão geral → cartão "Análise deste PC".
+- **Tipo deste PC** (mesmo cartão): se a análise errou, marque desktop, notebook, mini PC, all-in-one ou
+  workstation, e se é ou não caixa (PDV). Vale mais que a detecção (grava `tipo_aparelho` e `maquina_de_caixa`
+  no `config\uso_trabalho.json` do analisador e analisa de novo). Ex.: leitor de código de barras plugado só para
+  testar fazia o PC virar "caixa" — marque "Não é caixa".
 - **Proteger um programa** (aba Programas ou cartão "Análise deste PC"): escolha o programa do caixa aberto na lista,
   ou o .exe. Protegido nunca é fechado, nunca sai da inicialização e aparece como "Não desinstalar" na aba Programas. Fica em
   `data\protegidos.json` e é copiado para o config do analisador.

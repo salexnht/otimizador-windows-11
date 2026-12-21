@@ -113,6 +113,12 @@ body.sim .casca { height: calc(100% - 32px); }
 .admin-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--aviso); box-shadow: 0 0 10px var(--aviso); }
 .admin-chip.ok i { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
 .versao { color: var(--txt-3); font-size: 11px; }
+.at-btn { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--linha); background: transparent; color: var(--txt-2); font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
+.at-btn:hover:not(:disabled) { border-color: var(--linha-2); color: var(--txt); }
+.at-btn:disabled { opacity: .6; cursor: default; }
+.at-btn.nova { border-color: var(--ok); color: var(--ok); }
+.at-notas { margin-top: 12px; max-height: 180px; overflow: auto; white-space: pre-wrap; font-size: 12.5px; color: var(--txt-2); padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, .2); border: 1px solid var(--linha); }
+.an-item.ok b { color: var(--ok); }
 
 /* ---------------------------------------------------------------- área principal */
 .principal { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }

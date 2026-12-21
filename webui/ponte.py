@@ -793,6 +793,69 @@ class Api:
         hardware_analyzer.atualizar_em_segundo_plano(forcar=True)
         return {"iniciado": True}
 
+    # ------------------------------------------------------------------ atualização (GitHub)
+    def atualizacao_verificar(self) -> dict:
+        """Botão "Procurar atualização": consulta a release mais nova no GitHub (só quando clicado)."""
+        from core import atualizacao
+        r = atualizacao.verificar()
+        self._atualizacao = r
+        return r
+
+    def atualizacao_instalar(self) -> dict:
+        """Baixa o instalador da release, confere e abre. O instalador fecha o app, atualiza e abre de novo."""
+        from core import atualizacao
+        r = getattr(self, "_atualizacao", None)
+        if not r or not r.get("nova"):
+            return {"iniciado": False, "motivo": "sem_novidade"}
+        if not r.get("instalado"):
+            return {"iniciado": False, "motivo": "portatil", "pagina": r.get("pagina")}
+        if not r.get("arquivo"):
+            return {"iniciado": False, "motivo": "sem_instalador", "pagina": r.get("pagina")}
+        if contexto.simular():
+            return {"iniciado": False, "motivo": "simulacao"}
+        if self._rodando:
+            return {"iniciado": False, "motivo": "ocupado"}
+        ev = self._ev
+
+        def trabalho():
+            try:
+                caminho = atualizacao.baixar(r["arquivo"],
+                                             lambda f: ev.emitir("atualizacao_progresso", pct=round(100 * f, 1)))
+                ev.emitir("atualizacao_progresso", pct=100, texto="Abrindo o instalador…")
+                atualizacao.instalar(caminho)
+            except Exception as e:
+                ev.emitir("atualizacao_fim", ok=False, erro=str(e))
+                return
+            ev.emitir("atualizacao_fim", ok=True)
+            time.sleep(1.5)                  # a tela mostra "fechando para atualizar" antes de sair
+            try:
+                if ev.janela is not None:
+                    ev.janela.destroy()
+            except Exception:
+                pass
+        rodar_em_thread(trabalho)
+        return {"iniciado": True}
+
+    def atualizacao_pagina(self) -> None:
+        """Abre a página da release no navegador (cópia portátil: baixar à mão)."""
+        import webbrowser
+        from core import atualizacao
+        pagina = (getattr(self, "_atualizacao", None) or {}).get("pagina") or atualizacao.PAGINA_RELEASES
+        if str(pagina).startswith("https://github.com/"):
+            webbrowser.open(pagina)
+
+    def analise_tipo_salvar(self, tipo: str | None, caixa) -> dict:
+        """Tela "Tipo deste PC": o que a pessoa marcou vale mais que a detecção. Grava só o config do
+        analisador e analisa de novo (somente leitura)."""
+        from core import hardware_analyzer
+        r = hardware_analyzer.resumo()
+        if r.get("rodando"):
+            return {"ok": False, "motivo": "rodando"}
+        if not r.get("encontrado") and not r.get("desativado"):
+            return {"ok": False, "motivo": "sem_analisador"}
+        caixa = True if caixa in (True, "sim") else False if caixa in (False, "nao") else None
+        return {"ok": hardware_analyzer.definir_manual(tipo or None, caixa)}
+
     def hw_vivo(self, aba: str) -> dict:
         return self._hw.vivo(aba)
 

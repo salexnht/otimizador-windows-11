@@ -32,7 +32,7 @@ sys.path.insert(0, RAIZ)
 os.chdir(RAIZ)
 
 CATEGORIAS = {
-    "unidade": ["tests.test_unidade_core", "tests.test_monitor", "tests.test_alertas", "tests.test_hardware",
+    "unidade": ["tests.test_unidade_core", "tests.test_atualizacao", "tests.test_monitor", "tests.test_alertas", "tests.test_hardware",
                 "tests.test_detalhes"],
     "leitura": ["tests.test_leitura_sistema", "tests.test_jogos_leitura"],
     "simulacao": "tests.test_simulacao_fluxos",
