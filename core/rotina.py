@@ -431,7 +431,8 @@ def fechar_programa(nome: str, forcar: bool = False, espera_s: float = ESPERA_FE
 
 
 # ======================================================================= execução
-def executar(cfg: dict, progresso=lambda i, n, txt: None, admin: bool | None = None) -> dict:
+def executar(cfg: dict, progresso=lambda i, n, txt: None, admin: bool | None = None,
+             ligar_protecao=lambda msg: False) -> dict:
     """Roda tudo o que está configurado. Devolve {linhas: [(ok, título, detalhe)], ram, bytes,
     fechados, requer_reinicio}."""
     from core.admin import eh_admin
@@ -508,7 +509,8 @@ def executar(cfg: dict, progresso=lambda i, n, txt: None, admin: bool | None = N
                                                          "administrador"))
             else:
                 res = otimizacao_maxima.executar(plano, lambda a, b, t: progresso(i - 1, n, t),
-                                                 confirmar_sem_ponto=lambda _m: False)
+                                                 confirmar_sem_ponto=lambda _m: False,
+                                                 ligar_protecao=ligar_protecao)
                 if res is None:
                     linhas.append((False, "Ajustes seguros", "não aplicados: o ponto de restauração não pôde ser "
                                                              "criado (aplique pela aba Ajustes se quiser)"))

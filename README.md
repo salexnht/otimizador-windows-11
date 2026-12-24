@@ -131,6 +131,9 @@ Do mais simples ao mais forte:
   clica em Obter/Instalar.
 - **DISM (limpeza de componentes):** depois dele não dá para desinstalar atualizações do Windows
   que já estavam instaladas.
+- **Proteção do Sistema:** se o ponto de restauração falhar porque ela está desligada no C: (comum em
+  notebooks), o app pergunta se liga (`Enable-ComputerRestore`) e tenta de novo. Ligada, ela não volta a
+  desligar sozinha: desligue em Propriedades do Sistema → Proteção do Sistema, se quiser.
 
 ---
 

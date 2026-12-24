@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from core import historico, logger
+from core import restore_point
 from core.restore_point import criar_ponto
 from core.tweaks import Resultado, Tweak
 
@@ -49,6 +50,7 @@ def executar_lote(
     criar_ponto_restauracao: bool = True,
     origem: str = "Otimizador",
     forcar: bool = False,
+    ligar_protecao: Callable[[str], bool] = lambda msg: False,
 ) -> list[ItemResultado] | None:
     """Retorna a lista de resultados, ou None se o usuário cancelou.
 
@@ -68,6 +70,15 @@ def executar_lote(
         if criar_ponto_restauracao:
             progresso(0, total, "Criando ponto de restauração...")
             rp = criar_ponto(f"Otimizador Windows 11 - antes de {total} alteração(ões)")
+            # Proteção do Sistema desligada (comum em notebooks): pergunta se liga e tenta de novo
+            if rp.causa == "protecao_desligada" and ligar_protecao(rp.mensagem):
+                progresso(0, total, "Ligando a Proteção do Sistema...")
+                ok, msg_lig = restore_point.ligar_protecao()
+                if ok:
+                    progresso(0, total, "Criando ponto de restauração...")
+                    rp = criar_ponto(f"Otimizador Windows 11 - antes de {total} alteração(ões)")
+                else:
+                    rp = restore_point.ResultadoPonto(rp.status, rp.mensagem + "\n" + msg_lig, rp.causa)
             if sessao:
                 historico.registrar_ponto(sessao, rp.status, rp.mensagem)
             if not rp.protegido:

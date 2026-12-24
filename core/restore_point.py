@@ -72,6 +72,7 @@ class _LimiteLiberado:
 class ResultadoPonto:
     status: str
     mensagem: str
+    causa: str | None = None        # quando FALHOU: "protecao_desligada", "admin" ou "outra"
 
     @property
     def protegido(self) -> bool:
@@ -143,17 +144,50 @@ def criar_ponto(descricao: str = "Otimizador Windows 11") -> ResultadoPonto:
 
     # Primeira linha da saída do PowerShell (o resto é a "seta" apontando o comando)
     detalhe = next((l.strip() for l in s.texto().splitlines() if l.strip()), "sem detalhes")
-    if "acesso negado" in detalhe.lower() or "access is denied" in detalhe.lower() \
-            or "administrador" in detalhe.lower() or "administrator" in detalhe.lower():
-        causa = "o aplicativo não está rodando como administrador"
-    elif "desativad" in detalhe.lower() or "disabled" in detalhe.lower() \
-            or "turned off" in detalhe.lower():
-        causa = "a Proteção do Sistema está desativada no disco C:"
-    else:
-        causa = "o Windows recusou a criação"
-    msg = f"Não foi possível criar o ponto de restauração: {causa}.\nDetalhe: {detalhe}"
+    causa = classificar_falha(detalhe)
+    texto = {"admin": "o aplicativo não está rodando como administrador",
+             "protecao_desligada": "a Proteção do Sistema está desligada no disco C: (comum em notebooks: "
+                                   "o Windows vem com ela desligada)",
+             }.get(causa, "o Windows recusou a criação")
+    msg = f"Não foi possível criar o ponto de restauração: {texto}.\nDetalhe: {detalhe}"
     logger.info("Ponto de restauração", "FALHOU — " + msg)
-    return ResultadoPonto(FALHOU, msg)
+    return ResultadoPonto(FALHOU, msg, causa)
+
+
+# Textos do Checkpoint-Computer quando a Proteção do Sistema está desligada. Em português o Windows diz
+# "desabilitado" (não "desativado"): "O serviço não pode ser iniciado porque está desabilitado ou porque
+# não tem dispositivos habilitados associados a ele." 0x80070422 é o mesmo erro em código.
+_DESLIGADA = ("desativad", "desabilitad", "desligad", "disabled", "turned off", "no enabled devices",
+              "dispositivos habilitados", "0x80070422")
+_ADMIN = ("acesso negado", "access is denied", "administrador", "administrator")
+
+
+def classificar_falha(detalhe: str) -> str:
+    d = (detalhe or "").lower()
+    if any(x in d for x in _ADMIN):
+        return "admin"
+    if any(x in d for x in _DESLIGADA):
+        return "protecao_desligada"
+    return "outra"
+
+
+def ligar_protecao() -> tuple[bool, str]:
+    """Liga a Proteção do Sistema no disco do Windows (o mesmo que Propriedades do Sistema → Proteção do
+    Sistema → Configurar → Ativar). Só é chamado depois de a pessoa confirmar. O Windows reserva para os pontos
+    uma parte do disco que ele mesmo administra; dá para desligar de novo no mesmo lugar."""
+    if contexto.simular():
+        msg = "[SIMULAÇÃO] faria: ligar a Proteção do Sistema no disco C:"
+        logger.info("Ponto de restauração", msg)
+        return True, msg
+    s = powershell('Enable-ComputerRestore -Drive "$env:SystemDrive\\"', timeout=120)
+    if s.ok:
+        msg = "Proteção do Sistema ligada no disco C: (dá para desligar em Propriedades do Sistema → Proteção do Sistema)."
+        logger.info("Ponto de restauração", msg)
+        return True, msg
+    detalhe = next((l.strip() for l in s.texto().splitlines() if l.strip()), "sem detalhes")
+    msg = f"Não foi possível ligar a Proteção do Sistema: {detalhe}"
+    logger.info("Ponto de restauração", "FALHOU — " + msg)
+    return False, msg
 
 
 def abrir_restauracao_sistema() -> None:

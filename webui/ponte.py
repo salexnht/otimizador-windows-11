@@ -260,7 +260,7 @@ class Api:
                                          progresso=lambda i, n: p(i, n, f"Medindo o antes… {n - i} s "
                                                                       "(não mexa no PC)"))
             r = rotina.executar(cfg, faixa(25, 75, "otimizar") if comparar else faixa(0, 100, "otimizar"),
-                                admin=self._admin)
+                                admin=self._admin, ligar_protecao=self._perguntar_ligar_protecao)
             if comparar and antes:
                 p = faixa(75, 100, "depois")
                 p(0, 1, "Esperando o PC assentar…")
@@ -422,6 +422,16 @@ class Api:
             itens.append(item)
         return {"itens": itens, "reinicio": reinicio, "altos": altos, "simular": contexto.simular()}
 
+    def _perguntar_ligar_protecao(self, msg: str) -> bool:
+        """Ponto de restauração recusado porque a Proteção do Sistema está desligada no C: (comum em notebooks)."""
+        return self._ev.perguntar(
+            "Proteção do Sistema desligada",
+            "O Windows não criou o ponto de restauração porque a Proteção do Sistema está desligada no disco C: "
+            "(muitos notebooks já vêm assim).\n\nLigar agora e criar o ponto? O Windows reserva uma parte do disco "
+            "para os pontos e apaga os mais antigos sozinho. Dá para desligar depois em Propriedades do Sistema → "
+            "Proteção do Sistema.",
+            "Ligar e criar o ponto", "Agora não")
+
     def lote_executar(self, aba: str, mudancas: list, origem: str = "Ajustes", forcar: bool = False) -> dict:
         """Aplica/desfaz (já confirmado na tela). Eventos: 'lote_progresso' e 'lote_fim'."""
         from core.aplicador import APLICAR, DESFAZER, executar_lote
@@ -439,7 +449,7 @@ class Api:
         def trabalho():
             try:
                 res = executar_lote(acoes, progresso=lambda i, n, t: ev.emitir("lote_progresso", i=i, n=n, texto=t),
-                                    confirmar_sem_ponto=confirmar_sem_ponto, origem=origem,
+                                    confirmar_sem_ponto=confirmar_sem_ponto, origem=origem, ligar_protecao=self._perguntar_ligar_protecao,
                                     forcar=bool(forcar) and aba == "historico")
                 erro = None
             except Exception as e:
@@ -506,7 +516,7 @@ class Api:
                     antes = comparador.medir(n, progresso=lambda i, tot: ev.emitir(
                         "max_progresso", etapa="antes", pct=100 * i / tot if tot else 100,
                         texto=f"Medindo o ANTES — deixe o PC parado ({i} de {tot} s)"))
-                res = otimizacao_maxima.executar(plano, prog, confirmar_sem_ponto)
+                res = otimizacao_maxima.executar(plano, prog, confirmar_sem_ponto, self._perguntar_ligar_protecao)
                 if res is not None:
                     comparador.registrar_aplicacao(antes, res["ajustes"], res["limpeza_bytes"], res["limpeza_arquivos"])
                 erro = None

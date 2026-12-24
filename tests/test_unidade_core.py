@@ -322,6 +322,35 @@ class TestAplicador(TesteBase):
             res = aplicador.executar_lote([(_Fake(1), aplicador.APLICAR)], confirmar_sem_ponto=lambda m: True)
             self.assertEqual(len(res), 1)
 
+    def test_protecao_desligada_liga_e_cria_o_ponto(self):
+        """Notebook com a Proteção do Sistema desligada: pergunta, liga e cria o ponto de novo."""
+        desligada = restore_point.ResultadoPonto(restore_point.FALHOU, "desligada", "protecao_desligada")
+        criado = restore_point.ResultadoPonto(restore_point.CRIADO, "ok")
+        perguntas, sem_ponto = [], []
+        with mock.patch.object(aplicador, "criar_ponto", side_effect=[desligada, criado]) as cp, \
+                mock.patch.object(restore_point, "ligar_protecao", return_value=(True, "ligada")) as liga:
+            res = aplicador.executar_lote([(_Fake(1), aplicador.APLICAR)],
+                                          ligar_protecao=lambda m: perguntas.append(m) or True,
+                                          confirmar_sem_ponto=lambda m: sem_ponto.append(m) or False)
+        self.assertEqual(len(res), 1)
+        self.assertEqual((len(perguntas), cp.call_count, liga.call_count, sem_ponto), (1, 2, 1, []))
+
+    def test_protecao_desligada_e_pessoa_recusa(self):
+        desligada = restore_point.ResultadoPonto(restore_point.FALHOU, "desligada", "protecao_desligada")
+        with mock.patch.object(aplicador, "criar_ponto", return_value=desligada), \
+                mock.patch.object(restore_point, "ligar_protecao", side_effect=AssertionError("não pode ligar")):
+            self.assertIsNone(aplicador.executar_lote([(_Fake(1), aplicador.APLICAR)],
+                                                      ligar_protecao=lambda m: False,
+                                                      confirmar_sem_ponto=lambda m: False))
+
+    def test_outra_falha_nao_oferece_ligar(self):
+        outra = restore_point.ResultadoPonto(restore_point.FALHOU, "x", "outra")
+        with mock.patch.object(aplicador, "criar_ponto", return_value=outra):
+            res = aplicador.executar_lote([(_Fake(1), aplicador.APLICAR)],
+                                          ligar_protecao=lambda m: self.fail("não devia perguntar"),
+                                          confirmar_sem_ponto=lambda m: True)
+        self.assertEqual(len(res), 1)
+
     def test_nao_permite_dois_lotes_ao_mesmo_tempo(self):
         aplicador._em_execucao.acquire()
         try:
@@ -355,6 +384,32 @@ class TestPontoRestauracao(TesteBase):
                     mock.patch.object(restore_point, "powershell", side_effect=ps_falso):
                 restore_point.criar_ponto()
             self.assertEqual(len(chamadas), 1, p.descricao)   # tentou criar um novo
+
+    def test_reconhece_protecao_desligada_em_portugues(self):
+        """Mensagem real do Windows em pt-BR: "desabilitado", não "desativado" (antes caía em "recusou")."""
+        for d in ("Checkpoint-Computer : Este comando não pode ser executado devido ao erro: O serviço não pode ser "
+                  "iniciado porque está desabilitado ou porque não tem dispositivos habilitados associados a ele.",
+                  "This command cannot be run due to the error: The service cannot be started, either because it "
+                  "is disabled or because it has no enabled devices associated with it.",
+                  "Erro 0x80070422"):
+            self.assertEqual(restore_point.classificar_falha(d), "protecao_desligada", d)
+        self.assertEqual(restore_point.classificar_falha("Acesso negado"), "admin")
+        self.assertEqual(restore_point.classificar_falha("erro de VSS 0x8004230f"), "outra")
+
+    def test_falha_traz_a_causa(self):
+        msg = "O serviço não pode ser iniciado porque está desabilitado"
+        with mock.patch.object(restore_point, "ultimo_ponto", return_value=None), \
+                mock.patch.object(restore_point, "powershell", return_value=Saida(1, "", msg)):
+            r = restore_point.criar_ponto()
+        self.assertEqual((r.status, r.causa), (restore_point.FALHOU, "protecao_desligada"))
+        self.assertIn("Proteção do Sistema está desligada", r.mensagem)
+
+    def test_ligar_protecao_na_simulacao_nao_roda_nada(self):
+        contexto.definir_simulacao(True)
+        with mock.patch.object(restore_point, "powershell", side_effect=AssertionError("rodou")):
+            ok, msg = restore_point.ligar_protecao()
+        self.assertTrue(ok)
+        self.assertIn("SIMULAÇÃO", msg)
 
     def test_simulacao_nao_cria(self):
         contexto.definir_simulacao(True)

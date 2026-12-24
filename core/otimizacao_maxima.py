@@ -95,13 +95,15 @@ def _avisos_analisador(p: Plano) -> None:
     logger.info("Otimizar ao máximo", f"Hardware Analyzer: {len(p.fora_pelo_analisador)} ajuste(s) fora do lote")
 
 
-def executar(plano: Plano, progresso=lambda i, n, txt: None, confirmar_sem_ponto=lambda msg: False) -> dict | None:
+def executar(plano: Plano, progresso=lambda i, n, txt: None, confirmar_sem_ponto=lambda msg: False,
+            ligar_protecao=lambda msg: False) -> dict | None:
     """Aplica os ajustes (um lote, com ponto de restauração) e limpa. None = cancelado pelo usuário
     (sem ponto de restauração e você escolheu não continuar): nada foi alterado."""
     ajustes, resultados = [], []
     if plano.pendentes:
         res = aplicador.executar_lote([(t, aplicador.APLICAR) for t in plano.pendentes], progresso=progresso,
-                                      confirmar_sem_ponto=confirmar_sem_ponto, origem="Otimizar ao máximo")
+                                      confirmar_sem_ponto=confirmar_sem_ponto, origem="Otimizar ao máximo",
+                                      ligar_protecao=ligar_protecao)
         if res is None:
             return None
         resultados = res
