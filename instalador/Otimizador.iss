@@ -1,4 +1,4 @@
-﻿; Instalador do Otimizador Windows 11 (Inno Setup 7). Gere com o gerar_instalador.bat.
+; Instalador do Otimizador Windows 11 (Inno Setup 7). Gere com o gerar_instalador.bat.
 ; Instala em Arquivos de Programas; os dados de cada usuário ficam em %LOCALAPPDATA%\Otimizador Windows 11.
 
 #define Nome "Otimizador Windows 11"
@@ -29,8 +29,9 @@ InfoBeforeFile=antes_de_instalar.txt
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-; Fecha o Otimizador aberto antes de atualizar
-CloseApplications=yes
+; Quem fecha o Otimizador aberto é o PrepareToInstall (abaixo). O fechamento automático do Windows (Restart
+; Manager) deixa o exe do PyInstaller pendurado quando chega durante o fechamento, e a atualização trava.
+CloseApplications=no
 RestartApplications=no
 
 [Languages]
@@ -55,6 +56,80 @@ Filename: "{app}\Otimizador.exe"; Flags: nowait shellexec; Check: AtualizacaoPel
 function AtualizacaoPeloApp: Boolean;
 begin
   Result := WizardSilent and (Pos('/ATUALIZAR', UpperCase(GetCmdTail)) > 0);
+end;
+
+function SetEnvironmentVariable(Nome, Valor: String): Boolean;
+  external 'SetEnvironmentVariableW@kernel32.dll stdcall';
+
+function InitializeSetup: Boolean;
+begin
+  { Aberto pelo próprio app, o instalador herda as variáveis do PyInstaller, e o Otimizador novo tentaria usar a
+    pasta temporária (já apagada) do antigo. Isto manda o exe novo começar do zero. }
+  SetEnvironmentVariable('PYINSTALLER_RESET_ENVIRONMENT', '1');
+  Result := True;
+end;
+
+{ Conta (e, se pedido, encerra) os processos do Otimizador DESTA pasta; uma cópia portátil não é afetada. }
+function OtimizadorAberto(Encerrar: Boolean): Integer;
+var
+  Wmi, Lista, P: Variant;
+  I: Integer;
+begin
+  Result := 0;
+  try
+    Wmi := CreateOleObject('WbemScripting.SWbemLocator');
+    Wmi := Wmi.ConnectServer('.', 'root\CIMV2');
+    Lista := Wmi.ExecQuery('SELECT * FROM Win32_Process WHERE Name = "Otimizador.exe"');
+    for I := 0 to Lista.Count - 1 do
+    begin
+      P := Lista.ItemIndex(I);
+      if not VarIsNull(P.ExecutablePath) then
+        if CompareText(P.ExecutablePath, ExpandConstant('{app}\Otimizador.exe')) = 0 then
+        begin
+          Result := Result + 1;
+          if Encerrar then
+            P.Terminate(0);
+        end;
+    end;
+  except
+    Log('Não foi possível consultar os processos: ' + GetExceptionMessage);
+  end;
+end;
+
+function EsperarFechar(Segundos: Integer): Boolean;
+var
+  I: Integer;
+begin
+  Result := OtimizadorAberto(False) = 0;
+  for I := 1 to Segundos * 2 do
+  begin
+    if Result then
+      Exit;
+    Sleep(500);
+    Result := OtimizadorAberto(False) = 0;
+  end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if OtimizadorAberto(False) = 0 then
+    Exit;
+  if not WizardSilent then
+    if MsgBox('O Otimizador está aberto e precisa fechar para ser atualizado.' + #13#10#13#10 +
+              'Se ele estiver aplicando alguma otimização, espere terminar. Clique em OK para fechar e continuar.',
+              mbConfirmation, MB_OKCANCEL) = IDCANCEL then
+    begin
+      Result := 'Feche o Otimizador e tente de novo.';
+      Exit;
+    end;
+  { Pelo botão do app, ele está fechando sozinho: dá tempo antes de encerrar o que sobrar. }
+  if WizardSilent and EsperarFechar(12) then
+    Exit;
+  Log('Otimizador ainda aberto: encerrando');
+  OtimizadorAberto(True);
+  if not EsperarFechar(8) then
+    Result := 'Não foi possível fechar o Otimizador. Feche-o pelo Gerenciador de Tarefas e tente de novo.';
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

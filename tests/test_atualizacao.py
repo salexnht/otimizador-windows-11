@@ -98,6 +98,15 @@ class TestBaixar(TesteBase):
             at.baixar({"nome": "x.exe", "url": "https://exemplo.com/x.exe", "tamanho": 1})
 
 
+class TestInstalar(TesteBase):
+    def test_ambiente_sem_variaveis_do_pyinstaller(self):
+        with mock.patch.dict(os.environ, {"_PYI_ARCHIVE_FILE": "x", "_PYI_APPLICATION_HOME_DIR": "y"}):
+            env = at.ambiente_limpo()
+        self.assertFalse([k for k in env if k.startswith("_PYI_")])
+        self.assertEqual(env["PYINSTALLER_RESET_ENVIRONMENT"], "1")
+        self.assertIn("/NOCLOSEAPPLICATIONS", at.PARAMETROS_INSTALADOR)
+
+
 class TestPonte(TesteBase):
     def _api(self, rel, instalado=True):
         from webui.ponte import Api

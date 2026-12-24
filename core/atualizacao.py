@@ -30,7 +30,8 @@ API_ULTIMA = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 PAGINA_RELEASES = f"https://github.com/{REPOSITORIO}/releases/latest"
 AGENTE = f"Otimizador-Windows-11/{VERSAO}"
 TIMEOUT_S = 20
-PARAMETROS_INSTALADOR = ["/SILENT", "/SP-", "/NOCANCEL", "/CLOSEAPPLICATIONS", "/ATUALIZAR"]
+# /NOCLOSEAPPLICATIONS: o próprio instalador espera o app sair (o fechamento automático do Windows travava).
+PARAMETROS_INSTALADOR = ["/SILENT", "/SP-", "/NOCANCEL", "/NOCLOSEAPPLICATIONS", "/ATUALIZAR"]
 
 
 class ErroAtualizacao(Exception):
@@ -141,13 +142,21 @@ def baixar(arquivo: dict, progresso=None) -> str:
 
 
 # ------------------------------------------------------------------ 3. instalar
+def ambiente_limpo() -> dict:
+    """Ambiente sem as variáveis do PyInstaller: herdadas, fariam o Otimizador novo usar a pasta temporária
+    (já apagada) deste."""
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("_PYI_")}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return env
+
+
 def instalar(caminho: str) -> None:
     """Abre o instalador (ele fecha o Otimizador, atualiza e abre de novo). Quem chama fecha a janela."""
     if not os.path.isfile(caminho):
         raise ErroAtualizacao("Instalador não encontrado.")
     logger.info("Atualização", f"abrindo o instalador: {os.path.basename(caminho)}")
     try:
-        subprocess.Popen([caminho, *PARAMETROS_INSTALADOR], close_fds=True)
+        subprocess.Popen([caminho, *PARAMETROS_INSTALADOR], close_fds=True, env=ambiente_limpo())
     except OSError as e:
         if getattr(e, "winerror", None) != 740:        # 740 = precisa de administrador: pede pelo UAC
             raise ErroAtualizacao(f"Não consegui abrir o instalador: {e}") from e
